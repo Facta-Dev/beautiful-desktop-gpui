@@ -1,0 +1,20 @@
+{
+  "name": "beautiful-desktop-gpui",
+  "interface": {
+    "displayName": "Beautiful Desktop GPUI"
+  },
+  "plugins": [
+    {
+      "name": "beautiful-desktop-gpui",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

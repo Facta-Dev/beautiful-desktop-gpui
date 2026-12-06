@@ -1,0 +1,55 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "beautiful-desktop-gpui",
+  "version": "0.1.0",
+  "description": "Write, review, port, and enforce production desktop applications in Rust with GPUI: three skills distilled from the facta GPUI desktop handbook, plus a stdlib-Python lint pack for the foreground-threading contract, entity discipline, OS keychain secrets, deep links and signed updates.",
+  "author": {
+    "name": "Facta-Dev",
+    "url": "https://github.com/Facta-Dev"
+  },
+  "homepage": "https://github.com/Facta-Dev/beautiful-desktop-gpui",
+  "repository": "https://github.com/Facta-Dev/beautiful-desktop-gpui",
+  "license": "MIT",
+  "keywords": [
+    "best-practices",
+    "code-review",
+    "desktop",
+    "entity",
+    "foreground-threading",
+    "gpui",
+    "gpu",
+    "porting",
+    "rust",
+    "skill"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Beautiful Desktop GPUI",
+        "shortDescription": "Rust GPUI desktop apps",
+        "longDescription": "Three skills for desktop developers building in Rust with GPUI, distilled from the facta GPUI desktop handbook (PLAYBOOK_DESKTOP_GPUI.md).\n\ngpui-best-practices guides new code toward the GPUI contract: the foreground/background thread split, entity and WeakEntity discipline, a pure render path, the explicit UiStatus state machine, typed actions and keymaps, hex layers with vertical slices, deep-link validation, single-instance enforcement, OS-keyring-only secrets, a signed Ed25519 update manifest, and per-OS packaging.\n\ngpui-review reviews a GPUI diff and returns a prioritized report. Layer and threading contracts rank above everything. Every finding cites a file and line, the rule it breaks, and the smallest fix.\n\ngpui-port ports an Electron, Qt, Tauri, or web desktop app to GPUI with identical behavior. It ports the original tests first, maps every UI state to UiStatus, keeps the deep-link grammar, and writes PORTING.md.\n\nThe skills contain instructions and reference text only. They make no network calls and collect no data. When a Rust toolchain is available, the skills run cargo, clippy and rustfmt on your project; without one, they work from the code alone. A stdlib-Python lint pack that enforces the GPUI-specific rules clippy cannot see is available in the GitHub repository.",
+        "developerName": "Facta-Dev",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Write production desktop applications in Rust with GPUI",
+          "Review GPUI code with cited rules and ranked findings",
+          "Port Electron, Qt, Tauri, or web desktop apps to GPUI"
+        ],
+        "websiteURL": "https://github.com/Facta-Dev/beautiful-desktop-gpui",
+        "supportURL": "https://github.com/Facta-Dev/beautiful-desktop-gpui/issues",
+        "privacyPolicyURL": "https://github.com/Facta-Dev/beautiful-desktop-gpui/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Review this GPUI view for foreground-thread blocking",
+          "Port this Electron window to a GPUI view",
+          "Design the UiStatus state machine for this screen"
+        ],
+        "brandColor": "#2B6CB0",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "publication": {
+        "release_notes": "Initial release: three GPUI desktop skills, the foreground-thread and entity contract, and a stdlib-Python lint pack for the GPUI-specific rules."
+      }
+    }
+  }
+}

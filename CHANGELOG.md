@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to this project are listed here. Versions follow
+[Semantic Versioning](https://semver.org/), and the version lives in
+`.claude-plugin/plugin.json`.
+
+## [Unreleased]
+
+- Nothing yet.
+
+## [0.1.0]
+
+### Added
+
+- **Three skills for production desktop applications in Rust with GPUI.**
+  `gpui-best-practices` steers new code toward the foreground/background
+  thread split (`cx.background_spawn` versus `cx.spawn`), entity and
+  `WeakEntity` discipline, a pure render path, the explicit eight-state
+  `UiStatus` machine, typed actions and keymaps, hex layers with vertical
+  slices, the `platform/` boundary, OS-keyring-only secrets, validated deep
+  links, single-instance forwarding and a signed Ed25519 update manifest.
+  `gpui-review` reviews a view, a ViewModel, a use case, a platform adapter,
+  an updater or a diff and ranks the layer and threading contracts first.
+  `gpui-port` ports an Electron, Qt, Tauri, GTK or web desktop app to GPUI
+  with identical behavior, porting the original tests first.
+- **A stdlib-Python lint pack.** `lints/engine.py` scans Rust sources with
+  12 rules, each carrying its `PLAYBOOK_DESKTOP_GPUI.md` section:
+  `foreground-thread-blocking`, `entity-lease-misuse`,
+  `blocking-io-in-ui-thread`, `unsafe-gpu-resource-leak`,
+  `secrets-outside-keychain`, `unsigned-update-manifest`,
+  `deep-link-validation`, `single-instance-enforcement`,
+  `platform-adapter-leak`, `no-panic-production`, `layer-boundary` and
+  `ui-status-complete`. These are the GPUI contracts clippy cannot see.
+- **Proof that every rule fires.** `lints/fixtures/` holds one deliberate
+  violation and one clean control per rule, and `scripts/check-lints.sh`
+  runs the matrix.
+- **A skill validator, an example checker, and a test suite.**
+  `scripts/check-skill.py` checks frontmatter, links and the plugin
+  manifests; `scripts/check-examples.py` validates every `rust` block in the
+  docs against the engine; `tests/` covers the engine, the checker, the
+  plugin metadata, the skill wording and the packaging.
+- **A worked review.** `examples/review-gpui.md` shows the report shape and
+  the contract-first ranking on a small GPUI settings view.
+- **The kit plane.** `.claude/agents`, `.claude/skills`, `.claude/commands`
+  and `.claude/rules` carry the `desktop-gpui` kit from the playbook repo,
+  with a GPUI threading reviewer, a GPUI UI reviewer, a GPUI packaging
+  reviewer, a platform-boundary reviewer, an unsafe reviewer and an
+  injection and trust-boundary reviewer.
+
+[Unreleased]: https://github.com/Facta-Dev/beautiful-desktop-gpui/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Facta-Dev/beautiful-desktop-gpui/releases/tag/v0.1.0

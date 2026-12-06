@@ -1,0 +1,291 @@
+<p align="center">
+  <img src="assets/icon.png" alt="Beautiful Desktop GPUI: a GPU-rendered window frame over a Taffy layout grid, with an entity node wired into the scene" width="160">
+</p>
+
+# Beautiful Desktop GPUI
+
+Three standard [Agent Skills](https://agentskills.io) and a lint pack that
+teach coding agents to write, review, port, and enforce production
+**desktop applications in Rust using GPUI**:
+
+- **`gpui-best-practices`** loads whenever an agent writes or changes a GPUI
+  app, and steers it toward the foreground/background thread split, entity
+  and `WeakEntity` discipline, a pure render path, the explicit `UiStatus`
+  state machine, hex layers with vertical slices, keychain-only secrets,
+  validated deep links and a signed Ed25519 update manifest.
+- **`gpui-review`** reviews existing code — a view, a ViewModel, a use case,
+  a platform adapter, an updater, or a diff — and writes a prioritized
+  report where every finding cites the rule it breaks and shows the fix.
+- **`gpui-port`** ports an Electron, Qt, Tauri, GTK or web desktop app to
+  GPUI with identical behavior, porting the original tests first.
+- **`lints/`** is a stdlib-Python lint pack whose 12 rules enforce the GPUI
+  contracts clippy cannot see: the foreground-thread rule, entity leases,
+  render purity, the `UiStatus` set, the `platform/` boundary, keychain-only
+  secrets, deep-link validation, single-instance enforcement and signed
+  updates.
+
+They work with Claude Code, OpenAI Codex, GitHub Copilot, Cursor, Gemini CLI,
+and any other agent that reads the Agent Skills format.
+
+## The playbooks
+
+These skills are the runnable, machine-checked enforcement of the
+[facta playbooks](https://github.com/Facta-Dev/ai-coding-playbook). Start with
+[`PLAYBOOK_MASTER.md`](https://github.com/Facta-Dev/ai-coding-playbook/blob/main/PLAYBOOK_MASTER.md) — the catalog, precedence and
+cross-playbook invariants — then read
+[`PLAYBOOK_DESKTOP_GPUI.md`](https://github.com/Facta-Dev/ai-coding-playbook/blob/main/PLAYBOOK_DESKTOP_GPUI.md) for this stack, and use this repository as
+the worked example. The set is the master plus the platform playbooks indexed
+in the playbook set's README §3, split into `_PART<n>` files where needed.
+The shared contracts (`PLAYBOOK_URLS.md`, `PLAYBOOK_TESTS.md`,
+`PLAYBOOK_SECURITY.md`, `PLAYBOOK_AUDIT.md`, `PLAYBOOK_CLAUDE_CODE.md`) apply
+across the series.
+
+This repository is one of the eighteen implementations of the single playbook
+set (the **1:n** series: `ai-coding-playbook` is the 1, the Beautiful
+repositories are the n). It implements `PLAYBOOK_DESKTOP_GPUI.md`; the
+playbook governs this repository, and implementation gaps are reported
+upstream. The rule is in
+[`PLAYBOOK_MASTER_PART3.md` §12](https://github.com/Facta-Dev/ai-coding-playbook/blob/main/PLAYBOOK_MASTER_PART3.md).
+
+## Why
+
+A GPUI desktop app looks like a fast native window. The failures are
+contracts, not syntax:
+
+- A `std::fs` read inside `render` freezes the window on every frame.
+- A background task holds a strong `Entity`, so a closed window is
+  resurrected by an in-flight request.
+- A ViewModel with no `Forbidden` arm renders the wrong thing the first time
+  the backend denies an action.
+- A refresh token is written to a config file and lands in a bug report.
+- A deep link is accepted on any scheme, so a web page can drive the app.
+- An update is applied without a signature check, so a tampered artifact
+  installs.
+- A `cfg(target_os)` in the core crate breaks the Linux build.
+- An `unwrap()` in a production path takes the whole process down.
+
+Beautiful Desktop GPUI is the contract that catches those before review.
+
+## Agent kit (Claude Code)
+
+This repo carries the `desktop-gpui` kit plane from
+[`ai-coding-playbook`](https://github.com/Facta-Dev/ai-coding-playbook):
+`.claude/agents`, `.claude/skills`, `.claude/commands`, and the
+`model-routing:ollama` block in `CLAUDE.md`.
+
+## Install
+
+### Claude Code
+
+```bash
+/plugin marketplace add Facta-Dev/beautiful-desktop-gpui
+/plugin install beautiful-desktop-gpui@beautiful-desktop-gpui
+```
+
+### OpenAI Codex and ChatGPT
+
+The repository ships a portable `plugin.json` with the `com.openai` interface
+block. Point Codex at the repository, or package it with:
+
+```bash
+python3 scripts/package-openai-plugin.py --out beautiful-desktop-gpui.zip
+```
+
+### Any agent
+
+Copy `skills/gpui-best-practices`, `skills/gpui-review`, and
+`skills/gpui-port` into your agent's skills directory. Each skill is a
+`SKILL.md` plus a `references/` digest; no runtime, no network.
+
+## A worked example
+
+Without the skill, an agent writes a view that works on its machine and
+freezes everywhere else:
+
+```rust
+impl Render for SettingsView {
+    fn render(&mut self, _window: &mut gpui::Window, _cx: &mut gpui::Context<Self>) -> impl IntoElement {
+        let path = fs::read_to_string("/etc/app/settings.toml").unwrap();
+        gpui::div().child(path)
+    }
+}
+```
+
+Problems: the file is read on the foreground thread once per frame; the
+`.unwrap()` aborts the process when the file is missing; the path is a
+machine-wide location rather than the user's own; and the view has no way to
+render anything but "here is the file".
+
+With the skill, the view reads precomputed state and the work happens off
+the foreground thread:
+
+```rust
+impl SettingsView {
+    fn load(&mut self, cx: &mut gpui::Context<Self>) {
+        let weak = cx.entity().downgrade();
+        let store = self.view_model.store.clone();
+        cx.background_spawn(async move {
+            let settings = store.load();
+            if let Some(entity) = weak.upgrade() {
+                entity.update(|view, _cx| view.view_model.apply(settings));
+            }
+        });
+    }
+}
+```
+
+The threading, entity, state and secret contracts are in
+[`skills/gpui-best-practices/references/gpui-execution-model.md`](skills/gpui-best-practices/references/gpui-execution-model.md).
+
+## The architecture contract
+
+```text
+gpui_app (composition root, windows, actions, keymaps)
+  +-- ui_kit          shared elements, theme, list virtualization
+  +-- core_application  use cases, port traits, policy resolver, realtime
+  +-- services        SDK, realtime, SQLite, auth, updater, telemetry
+  +-- platform        the only OS branch (macos / linux / windows)
+  +-- core_domain     pure types and rules
+```
+
+| Layer | Owns | Must not import |
+|---|---|---|
+| **core_domain** | Entities, rules, pure types | `gpui`, `wgpu`, `reqwest`, `rusqlite`, `keyring`, OS crates |
+| **core_application** | Use cases, port traits, policy resolver | concrete adapters, rendering, raw OS/HTTP clients |
+| **services** | SDK client, realtime transports, storage, auth, updater | UI elements |
+| **platform** | The only OS branch | business rules |
+| **ui_kit / gpui_app** | Elements, theme, ViewModels, views, actions | core internals, the database, the API |
+
+The unbreakable rules:
+
+1. The UI thread never blocks; heavy work runs off it and reports back
+   through typed state.
+2. A background task holds a `WeakEntity`, never a strong `Entity`.
+3. `render` is pure: it reads precomputed state and returns elements.
+4. One status set per screen: the eight states a view must be able to
+   render.
+5. Platform specifics live in `platform/`.
+6. Secrets live in the OS keyring, never in a file or a log.
+7. Every release is signed, verifiable and reversible.
+
+## The lint pack
+
+[`lints/engine.py`](lints/engine.py) is a stdlib-only scanner over Rust
+sources. It pins:
+
+- **The foreground-thread rule:** no file read, HTTP call, SQL query or
+  sleep on the foreground thread; the work goes to `cx.background_spawn`.
+- **Entity leases:** a background task holds a `WeakEntity`, and an entity
+  is not mutated re-entrantly inside its own update closure.
+- **Render purity:** `render` reads precomputed ViewModel state only.
+- **The `UiStatus` set:** a status enum that cannot express all eight
+  renderable states is a finding.
+- **The layer boundary:** the domain crate imports no `gpui`, `reqwest`,
+  `rusqlite` or `keyring`.
+- **The platform boundary:** `cfg(target_os)` and `std::os::*` stay in
+  `crates/platform/`.
+- **GPU resource lifetime:** `unsafe` stays in `platform/` with a `SAFETY`
+  invariant, and a GPU handle has an explicit drop path.
+- **Secrets:** no token written to a file or logged.
+- **Deep links:** a strict scheme allowlist and an id format check.
+- **Single instance:** the lock is taken and the URI is forwarded.
+- **Signed updates:** Ed25519 signature, SHA-256 digest and a monotonic
+  version before an artifact is applied.
+- **No panicking production paths:** no `unwrap()`, `expect()`, `panic!` or
+  `unreachable!` outside test code.
+
+[`lints/fixtures/`](lints/README.md) is the violation harness: one deliberate
+violation per rule and one clean control per rule.
+[`scripts/check-lints.sh`](scripts/check-lints.sh) fails if a rule stays
+quiet on its failing fixture or fires on its passing one.
+
+## What it does not do
+
+- The skills contain instructions and reference text only. They make no
+  network calls and collect no data ([PRIVACY.md](PRIVACY.md)).
+- When a Rust toolchain is available, the skills run `cargo`, `clippy` and
+  `rustfmt` on your project; without one, they work from the code alone.
+- The lint pack is a copy-in unit, not a dependency. Idiomatic Rust is
+  `beautiful-rust`'s job: that pack owns `clippy.toml`.
+- The skills do not replace a cross-OS CI matrix or a GPU-driver test farm;
+  they tell the agent what those must prove.
+
+## Repository layout
+
+```text
+skills/
+  gpui-best-practices/   SKILL.md + references/ (execution model,
+                         architecture and layers, platform and security,
+                         packaging and updates, testing and contracts)
+  gpui-review/           SKILL.md (report format, ranking, waived gates)
+  gpui-port/             SKILL.md (Electron/Qt/Tauri/web -> GPUI)
+lints/
+  engine.py                  the stdlib-only scanner, 12 rules
+  fixtures/<rule>/{failing,passing}   one deliberate violation per rule
+  README.md                  the rule table and the heuristic limits
+scripts/
+  check-skill.py             frontmatter, links, plugin manifests
+  check-lints.sh             every rule fires
+  check-examples.py          Rust blocks validated against the engine
+  examples.json              the ledger of deliberately skipped blocks
+  package-openai-plugin.py
+tests/                       engine, checker, manifest and packaging tests
+examples/
+  review-gpui.md             a full worked review
+playbooks/                   byte-identical mirrors of the upstream playbooks
+```
+
+## The gates
+
+```bash
+python3 scripts/check-skill.py      # frontmatter, links, plugin manifests
+bash scripts/check-lints.sh          # every rule fires on its failing fixture
+python3 scripts/check-examples.py   # every rust block passes the engine
+python3 -I -m unittest discover -s tests -t .
+```
+
+## Sources
+
+- The facta GPUI desktop handbook (`PLAYBOOK_DESKTOP_GPUI.md`): the
+  execution model, the hex layers and the ViewModel contract, the deep-link
+  grammar and single instance, auth and the OS keyring, realtime
+  transports, local persistence, the platform adapters, the threat model,
+  packaging and signed updates, and the test matrix.
+- The GPUI crate itself: `App`, `Context<T>`, `Entity<T>` and
+  `WeakEntity<T>`, `render`, typed actions and keymaps, `cx.spawn` versus
+  `cx.background_spawn`, subscriptions and observers.
+- The Rust ecosystem: `cargo`, `clippy`, `tokio`, `reqwest`, `rusqlite`,
+  `keyring`, `serde`, `wiremock`, `proptest`, `criterion`.
+
+## Contributing
+
+Rule proposals are welcome; open an issue with the
+[rule template](.github/ISSUE_TEMPLATE/propose-a-rule.yml) and a source. A
+rule without a source and a failing example is a preference, not a rule. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Siblings
+
+Beautiful Desktop GPUI is part of the Beautiful series for the facta
+playbooks:
+[beautiful-j2ee](https://github.com/Facta-Dev/beautiful-j2ee),
+[beautiful-android](https://github.com/Facta-Dev/beautiful-android),
+[beautiful-cli](https://github.com/Facta-Dev/beautiful-cli),
+[beautiful-cli-rust](https://github.com/Facta-Dev/beautiful-cli-rust),
+[beautiful-devops](https://github.com/Facta-Dev/beautiful-devops),
+[beautiful-devops-frontend](https://github.com/Facta-Dev/beautiful-devops-frontend),
+[beautiful-electron](https://github.com/Facta-Dev/beautiful-electron),
+[beautiful-extension](https://github.com/Facta-Dev/beautiful-extension),
+[beautiful-go](https://github.com/Facta-Dev/beautiful-go),
+[beautiful-ios](https://github.com/Facta-Dev/beautiful-ios),
+[beautiful-mcp](https://github.com/Facta-Dev/beautiful-mcp),
+[beautiful-nodejs](https://github.com/Facta-Dev/beautiful-nodejs),
+[beautiful-python](https://github.com/Facta-Dev/beautiful-python),
+[beautiful-qt](https://github.com/Facta-Dev/beautiful-qt),
+[beautiful-react](https://github.com/Facta-Dev/beautiful-react),
+[beautiful-react-native](https://github.com/Facta-Dev/beautiful-react-native),
+[beautiful-rust](https://github.com/Facta-Dev/beautiful-rust).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

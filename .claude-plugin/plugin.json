@@ -1,0 +1,29 @@
+{
+  "name": "beautiful-desktop-gpui",
+  "version": "0.1.0",
+  "description": "Write, review, port, and enforce production desktop applications in Rust with GPUI: three skills distilled from the facta GPUI desktop handbook (PLAYBOOK_DESKTOP_GPUI.md), plus a stdlib-Python lint pack that enforces the foreground-threading contract, entity discipline, keychain-only secrets, deep-link validation and signed updates.",
+  "license": "MIT",
+  "author": {
+    "name": "Facta-Dev",
+    "url": "https://github.com/Facta-Dev"
+  },
+  "homepage": "https://github.com/Facta-Dev/beautiful-desktop-gpui",
+  "repository": "https://github.com/Facta-Dev/beautiful-desktop-gpui",
+  "keywords": [
+    "best-practices",
+    "code-review",
+    "desktop",
+    "entity",
+    "foreground-threading",
+    "gpui",
+    "gpu",
+    "porting",
+    "rust",
+    "skill"
+  ],
+  "skills": [
+    "./skills/gpui-best-practices",
+    "./skills/gpui-port",
+    "./skills/gpui-review"
+  ]
+}

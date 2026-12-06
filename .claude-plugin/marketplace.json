@@ -1,0 +1,15 @@
+{
+  "name": "beautiful-desktop-gpui",
+  "owner": {
+    "name": "Facta-Dev",
+    "url": "https://github.com/Facta-Dev"
+  },
+  "description": "Skills for writing, reviewing, and porting production desktop applications in Rust with GPUI, with Claude.",
+  "plugins": [
+    {
+      "name": "beautiful-desktop-gpui",
+      "source": "./",
+      "description": "Skills that teach Claude to write, review, and port idiomatic GPUI desktop applications in Rust, distilled from the facta GPUI desktop handbook (PLAYBOOK_DESKTOP_GPUI.md), plus a lint pack that enforces the foreground-threading contract, entity discipline, keychain-only secrets, deep-link validation and signed updates."
+    }
+  ]
+}

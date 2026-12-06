@@ -1,0 +1,32 @@
+{
+  "_comment": [
+    "Context for the Rust example blocks in the docs. Read by",
+    "scripts/check-examples.py. A block with no entry is validated: the lint",
+    "engine must stay silent on it, so no documented example violates a rule",
+    "the pack enforces. A block with skip, and a reason, is quoted material",
+    "the engine must not judge - a deliberately broken finding quoted from the",
+    "worked review or from the README's before/after pair, for example. Blocks",
+    "are numbered from 1 in the order they appear, and first_line must match",
+    "the block's first non-blank line, so adding, moving, or editing a block",
+    "fails the check until this file is updated. Blocks that are not Rust",
+    "(bash, json, text) are skipped as 'not a Rust example'."
+  ],
+  "files": {
+    "README.md": {
+      "blocks": {
+        "3": {
+          "first_line": "impl Render for SettingsView {",
+          "skip": "the 'without the skill' half of the before/after pair: quoted deliberately broken code that trips blocking-io-in-ui-thread and no-panic-production on purpose"
+        }
+      }
+    },
+    "examples/review-gpui.md": {
+      "blocks": {
+        "1": {
+          "first_line": "use std::fs;",
+          "skip": "finding quoted from the reviewed file: the view under review that trips foreground-thread-blocking, blocking-io-in-ui-thread, secrets-outside-keychain, no-panic-production and ui-status-complete on purpose"
+        }
+      }
+    }
+  }
+}

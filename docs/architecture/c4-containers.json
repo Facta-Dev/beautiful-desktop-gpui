@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "beautiful-desktop-gpui — Container Architecture",
+    "quality_profile": "showcase",
+    "output": "c4-containers.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    },
+    "views": [
+      {
+        "id": "all",
+        "label": "All",
+        "focus": ["agent-runtime", "skills", "lints", "ci", "gpui-app", "core-application", "services", "platform", "keyring", "api"],
+        "note": "The delivery mechanism (skills, drop-in lint pack, gates) on the left; the application it teaches on the right."
+      },
+      {
+        "id": "runtime",
+        "label": "Runtime",
+        "focus": ["gpui-app", "core-application", "services", "platform", "keyring", "api"],
+        "note": "View → use case → services → platform, with every OS and secret difference behind an adapter."
+      },
+      {
+        "id": "walls",
+        "label": "Walls",
+        "focus": ["gpui-app", "core-application", "services", "lints", "ci"],
+        "note": "layer-boundary pins the hex walls; scripts/check-lints.sh proves all twelve rules fire."
+      },
+      {
+        "id": "delivery",
+        "label": "Delivery",
+        "focus": ["agent-runtime", "skills", "lints", "ci"],
+        "note": "Three skills load into the agent; the stdlib-only lint pack and the gates make the contract checkable."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "agent-runtime",
+      "type": "external",
+      "label": "Agent runtime",
+      "sublabel": "Claude Code · Codex · Copilot",
+      "pos": [30, 120],
+      "size": [180, 60],
+      "sources": [{"path": "README.md", "line": 27, "end_line": 28}]
+    },
+    {
+      "id": "skills",
+      "type": "backend",
+      "label": "Agent Skills",
+      "sublabel": "gpui-best-practices · review · port",
+      "pos": [30, 240],
+      "size": [210, 60],
+      "sources": [{"path": "skills/gpui-best-practices/SKILL.md", "line": 1, "end_line": 11}]
+    },
+    {
+      "id": "lints",
+      "type": "backend",
+      "label": "Lint pack",
+      "sublabel": "engine.py · 12 rules",
+      "pos": [30, 360],
+      "size": [180, 60],
+      "sources": [{"path": "lints/README.md", "line": 15, "end_line": 30}]
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "Gates",
+      "sublabel": "check-skill · lints · examples · tests",
+      "pos": [30, 480],
+      "size": [190, 60],
+      "sources": [{"path": "scripts/check-lints.sh", "line": 1, "end_line": 16}]
+    },
+    {
+      "id": "gpui-app",
+      "type": "frontend",
+      "label": "GPUI app",
+      "sublabel": "View · ViewModel · UiStatus",
+      "pos": [400, 160],
+      "size": [170, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 54, "end_line": 67}]
+    },
+    {
+      "id": "core-application",
+      "type": "backend",
+      "label": "Application core",
+      "sublabel": "use cases · ports · policy",
+      "pos": [700, 160],
+      "size": [170, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 9, "end_line": 28}]
+    },
+    {
+      "id": "services",
+      "type": "backend",
+      "label": "Services",
+      "sublabel": "SDK · realtime · SQLite · updater",
+      "pos": [1000, 160],
+      "size": [180, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 106, "end_line": 130}]
+    },
+    {
+      "id": "platform",
+      "type": "backend",
+      "label": "Platform adapters",
+      "sublabel": "macos · linux · windows",
+      "pos": [1000, 360],
+      "size": [180, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 7, "end_line": 13}]
+    },
+    {
+      "id": "keyring",
+      "type": "database",
+      "label": "OS keyring",
+      "sublabel": "SecretStorePort · refresh token",
+      "pos": [1300, 360],
+      "size": [190, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 95, "end_line": 108}]
+    },
+    {
+      "id": "api",
+      "type": "external",
+      "label": "Backend API",
+      "sublabel": "auth · realtime · policy",
+      "pos": [1300, 160],
+      "size": [170, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 137, "end_line": 169}]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Delivery — skills, lint pack, gates",
+      "wraps": ["skills", "lints", "ci"]
+    },
+    {
+      "kind": "region",
+      "label": "The taught application",
+      "wraps": ["gpui-app", "core-application", "services", "platform"]
+    },
+    {
+      "kind": "region",
+      "label": "External systems",
+      "wraps": ["api", "keyring"]
+    }
+  ],
+  "connections": [
+    {"id": "k1", "from": "agent-runtime", "to": "skills", "label": "loads", "fromSide": "bottom", "toSide": "top"},
+    {"id": "k2", "from": "skills", "to": "lints", "label": "same rules", "fromSide": "bottom", "toSide": "top"},
+    {"id": "k3", "from": "lints", "to": "ci", "label": "must fire", "fromSide": "bottom", "toSide": "top"},
+    {"id": "k4", "from": "skills", "to": "gpui-app", "label": "writes the app", "variant": "emphasis", "fromSide": "right", "toSide": "left"},
+    {"id": "k5", "from": "gpui-app", "to": "core-application", "label": "commands", "variant": "emphasis", "fromSide": "right", "toSide": "left"},
+    {"id": "k6", "from": "core-application", "to": "services", "label": "calls ports", "variant": "emphasis", "fromSide": "right", "toSide": "left"},
+    {"id": "k7", "from": "services", "to": "api", "label": "SDK calls", "variant": "emphasis", "fromSide": "right", "toSide": "left"},
+    {"id": "k8", "from": "services", "to": "keyring", "label": "SecretStorePort", "fromSide": "right", "toSide": "left"},
+    {"id": "k9", "from": "services", "to": "platform", "label": "traits", "fromSide": "bottom", "toSide": "top"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The layer contract",
+      "items": [
+        "gpui_app → core_application → services: the view renders precomputed state and dispatches typed actions, the application owns use cases and port traits, services own SDK, SQLite, auth, updater and telemetry",
+        "the walls are lint rules, not suggestions — layer-boundary fires on a domain crate importing gpui/reqwest/rusqlite/keyring, and on a view crate talking to the database or API directly",
+        "platform is the only OS branch: macos, linux and windows live behind traits, and platform-adapter-leak fires on cfg(target_os) anywhere else"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The delivery mechanism",
+      "items": [
+        "three skills ship: gpui-best-practices loads on every GPUI edit, gpui-review writes a prioritized report, gpui-port ports Electron/Qt/Tauri/GTK with the tests first",
+        "lints/engine.py is a stdlib-only Python scanner over Rust sources — no cargo, no clippy, no network — so it runs in any CI runner before the toolchain exists",
+        "scripts/check-lints.sh proves every rule fires on its failing fixture and stays silent on its passing one; the same engine backs check-examples.py"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "State, secrets and trust",
+      "items": [
+        "one status set per screen: UiStatus = Loading | Ready | Empty | Forbidden | NotFound | Offline | Error | PolicyBlocked — eight arms, never three booleans that contradict",
+        "secrets live in the OS keyring through SecretStorePort: the refresh token is persisted there, the access token stays in memory and is wiped on sign-out, nothing lands in a file or a log",
+        "authorization is server-side: the API is the authority, and the SDK's single-flight 401 refresh re-plays the request exactly once"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What this repo is not",
+      "items": [
+        "there is no runtime here: the skills are instructions and reference text only — no network calls, no data collected (PRIVACY.md)",
+        "there is no backend, no database and no queue in this repository; the Backend API and the OS keyring are external systems the taught contract talks to",
+        "this repo ships a skills pack plus a lint pack, not an application; the containers on the right are the layout the skills teach and the lints guard"
+      ]
+    }
+  ]
+}

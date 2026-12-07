@@ -1,0 +1,143 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "beautiful-desktop-gpui — Async Delivery: the outbox sync",
+    "quality_profile": "showcase",
+    "output": "outbox-algorithm.workflow.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    }
+  },
+  "lanes": [
+    {"id": "vm", "label": "ViewModel"},
+    {"id": "app", "label": "Application"},
+    {"id": "bg", "label": "Background executor"},
+    {"id": "store", "label": "Local store"},
+    {"id": "api", "label": "Backend API"}
+  ],
+  "phases": [
+    {"id": "enqueue", "label": "Enqueue", "fromCol": 0, "toCol": 1},
+    {"id": "persist", "label": "Persist and spawn", "fromCol": 2, "toCol": 3, "variant": "emphasis"},
+    {"id": "sync", "label": "Sync and report", "fromCol": 4, "toCol": 5}
+  ],
+  "mainPath": ["act", "enqueue", "write", "spawn", "send", "upgrade", "render"],
+  "nodes": [
+    {
+      "id": "act",
+      "lane": "vm",
+      "col": 0,
+      "type": "backend",
+      "label": "ViewModel command",
+      "sublabel": "submit · refresh",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 78, "end_line": 83}]
+    },
+    {
+      "id": "enqueue",
+      "lane": "app",
+      "col": 1,
+      "type": "backend",
+      "label": "Enqueue outbox row",
+      "sublabel": "sync/outbox use case",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 15, "end_line": 18}]
+    },
+    {
+      "id": "write",
+      "lane": "store",
+      "col": 2,
+      "type": "database",
+      "label": "Outbox write",
+      "sublabel": "durable local row",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 114, "end_line": 115}]
+    },
+    {
+      "id": "spawn",
+      "lane": "bg",
+      "col": 3,
+      "type": "backend",
+      "label": "background_spawn",
+      "sublabel": "outbox sync task",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 63, "end_line": 74}]
+    },
+    {
+      "id": "send",
+      "lane": "api",
+      "col": 4,
+      "type": "external",
+      "label": "Backend API",
+      "sublabel": "idempotent POST",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 154, "end_line": 156}]
+    },
+    {
+      "id": "retry",
+      "lane": "bg",
+      "col": 4,
+      "type": "backend",
+      "label": "Retry with backoff",
+      "sublabel": "5xx · offline · capped",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 157, "end_line": 160}]
+    },
+    {
+      "id": "upgrade",
+      "lane": "vm",
+      "col": 5,
+      "type": "backend",
+      "yOffset": -46,
+      "label": "WeakEntity upgrade",
+      "sublabel": "cancel on close",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 17, "end_line": 30}]
+    },
+    {
+      "id": "render",
+      "lane": "vm",
+      "col": 5,
+      "type": "frontend",
+      "yOffset": 46,
+      "label": "Render UiStatus",
+      "sublabel": "Ready · Offline · Error",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 67}]
+    }
+  ],
+  "edges": [
+    {"id": "o1", "from": "act", "to": "enqueue", "label": "command"},
+    {"id": "o2", "from": "enqueue", "to": "write", "label": "persist"},
+    {"id": "o3", "from": "write", "to": "spawn", "label": "pending row", "variant": "emphasis"},
+    {"id": "o4", "from": "spawn", "to": "send", "label": "replay"},
+    {"id": "o5", "from": "send", "to": "upgrade", "label": "200 + result"},
+    {"id": "o6", "from": "upgrade", "to": "render", "label": "apply state"},
+    {"id": "o7", "from": "send", "to": "retry", "label": "5xx · offline"},
+    {"id": "o8", "from": "retry", "to": "spawn", "label": "backoff"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "No client-side spool here — the async path",
+      "items": [
+        "this repository has no durable outbox implementation; the outbox role maps to the asynchronous and synchronization path the execution model teaches — background_spawn, outbox sync, WeakEntity and cancellation",
+        "the foreground thread owns entities and views; the background (cx.background_spawn + a tokio runtime) owns SDK calls, SSE/WebSocket loops, SQLite, outbox sync and file I/O",
+        "the split is the contract, not a suggestion: foreground-thread-blocking and blocking-io-in-ui-thread fire on blocking work left on the UI thread"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The task holds a WeakEntity",
+      "items": [
+        "a background task holds WeakEntity<T>, never a strong Entity<T> — a strong lease keeps a closed window alive and writes into a view nobody sees",
+        "every task takes a CancellationToken cancelled on view close, route change and sign-out, so an in-flight replay cannot mutate state after the user left",
+        "cx.background_spawn is for CPU-bound and blocking work; cx.spawn is for GPUI-integrated tasks that update entities when they finish"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Replay never double-applies",
+      "items": [
+        "every mutating request carries an Idempotency-Key, so a retry or an outbox replay never double-applies a side effect",
+        "retries are bounded: transient transport errors, 429 (honoring Retry-After) and 5xx on idempotent operations, with exponential backoff, jitter and an explicit timeout and cancellation bound",
+        "the result returns through the WeakEntity upgrade into the ViewModel, which maps it to one of the eight UiStatus arms — Offline is a state, not a hang"
+      ]
+    }
+  ]
+}

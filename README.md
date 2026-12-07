@@ -288,17 +288,27 @@ playbooks:
 
 ## Architecture diagrams
 
-Architecture diagrams are generated with [Archify](https://github.com/tt-a1i/archify)
-into `docs/architecture/` as standalone HTML plus the typed JSON source - never
-hand-drawn:
+The repository ships eight Archify diagrams under `docs/architecture/`, generated with
+[Archify](https://github.com/tt-a1i/archify) from the typed JSON source - never
+hand-drawn. Each diagram is a standalone HTML page you can open, zoom and read in a
+browser, exported next to it as a self-contained `.svg` for issues, docs and PRs. The
+full index, with every HTML, SVG and JSON, is in
+[`docs/architecture/README.md`](docs/architecture/README.md). Regenerate the set after a
+structural change; cite file:line evidence; nothing under `docs/` is imported by the
+build.
 
-```bash
-npx -y skills add tt-a1i/archify --skill archify --agent claude-code --global --copy --yes
-```
+<p align="center"><img src="docs/architecture/c4-containers.svg" alt="C4 container diagram of beautiful-desktop-gpui: the delivery side (three agent skills, the stdlib lint pack and the check gates) shapes the taught GPUI app of six hex layers - core_domain, core_application, services, platform, ui_kit and gpui_app - which reaches the Backend API and the OS keyring through port traits." width="92%"></p>
 
-The set covers C4 containers, slices, auth and outbox sequences/workflows,
-data flow and runtime lifecycle. Regenerate it after a structural change; cite file:line
-evidence; nothing under `docs/` is imported by the build.
+| Diagram | SVG | What it shows |
+|---|---|---|
+| [c4-containers](docs/architecture/c4-containers.html) | [svg](docs/architecture/c4-containers.svg) | Container view: the delivery mechanism (the three skills, the stdlib lint pack and the check gates) against the taught GPUI app layers, which reach the Backend API and the OS keyring through ports |
+| [services-slices](docs/architecture/services-slices.architecture.html) | [svg](docs/architecture/services-slices.architecture.svg) | The hex layer contract: `gpui_app` as composition root over `ui_kit`, `core_application`, `core_domain`, `services` and `platform`, with the `layer-boundary` wall and its fixture harness |
+| [auth-algorithm](docs/architecture/auth-algorithm.workflow.html) | [svg](docs/architecture/auth-algorithm.workflow.svg) | The credential and trust algorithm as taught: OAuth PKCE into the OS keyring through the `SecretStorePort` plus the single-flight 401 refresh; flagged in the card as a taught contract, not executable code |
+| [outbox-algorithm](docs/architecture/outbox-algorithm.workflow.html) | [svg](docs/architecture/outbox-algorithm.workflow.svg) | The async delivery path as taught: the `cx.background_spawn` outbox sync with a `WeakEntity` lease, cancellation and idempotent replay; flagged in the card as a taught contract, not executable code |
+| [auth-sequence](docs/architecture/auth-sequence.sequence.html) | [svg](docs/architecture/auth-sequence.sequence.svg) | Auth in time: the OIDC/PKCE exchange from the view to the services layer, the secret into the OS keyring and the refresh call beyond the trust boundary, ending in one `UiStatus` outcome |
+| [outbox-sequence](docs/architecture/outbox-sequence.sequence.html) | [svg](docs/architecture/outbox-sequence.sequence.svg) | The outbox sync in time: the lease taken over `WeakEntity`, the batch synced off the foreground thread, and failure as a state rather than a crash |
+| [database-dataflow](docs/architecture/database-dataflow.dataflow.html) | [svg](docs/architecture/database-dataflow.dataflow.svg) | Where the data goes: local persistence split across the SQLite database, the OS keyring and policy state behind the `services` and `platform` ports |
+| [runtime-lifecycle](docs/architecture/runtime-lifecycle.lifecycle.html) | [svg](docs/architecture/runtime-lifecycle.lifecycle.svg) | The `UiStatus` state machine: the closed set of renderable states a view cannot escape, with `NotFound` folded into the Error family (noted in the card) |
 
 ## License
 

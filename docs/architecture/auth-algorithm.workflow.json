@@ -1,0 +1,157 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "beautiful-desktop-gpui — Credential & Trust Algorithm",
+    "quality_profile": "showcase",
+    "output": "auth-algorithm.workflow.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    }
+  },
+  "lanes": [
+    {"id": "ui", "label": "View"},
+    {"id": "vm", "label": "ViewModel"},
+    {"id": "sdk", "label": "SDK"},
+    {"id": "keyring", "label": "Keyring / session"},
+    {"id": "api", "label": "Backend API / IdP"}
+  ],
+  "phases": [
+    {"id": "begin", "label": "Start the credential", "fromCol": 0, "toCol": 1},
+    {"id": "exchange", "label": "Exchange and store", "fromCol": 2, "toCol": 3, "variant": "emphasis"},
+    {"id": "authorize", "label": "Attach and authorize", "fromCol": 4, "toCol": 5}
+  ],
+  "mainPath": ["mount", "pkce", "authorize", "exchange", "store", "attach", "call", "map", "render"],
+  "nodes": [
+    {
+      "id": "mount",
+      "lane": "ui",
+      "col": 0,
+      "type": "frontend",
+      "label": "View asks to sign in",
+      "sublabel": "sign-in action",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 54, "end_line": 84}]
+    },
+    {
+      "id": "pkce",
+      "lane": "sdk",
+      "col": 1,
+      "type": "backend",
+      "label": "Generate PKCE",
+      "sublabel": "verifier in memory, never logged",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 95, "end_line": 108}]
+    },
+    {
+      "id": "authorize",
+      "lane": "api",
+      "col": 2,
+      "type": "security",
+      "label": "IdP authorizes",
+      "sublabel": "code + redirect"
+    },
+    {
+      "id": "exchange",
+      "lane": "sdk",
+      "col": 3,
+      "type": "backend",
+      "label": "Exchange the code",
+      "sublabel": "token endpoint",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 149, "end_line": 153}]
+    },
+    {
+      "id": "store",
+      "lane": "keyring",
+      "col": 3,
+      "type": "database",
+      "label": "Keyring write",
+      "sublabel": "SecretStorePort · refresh token",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 95, "end_line": 108}]
+    },
+    {
+      "id": "attach",
+      "lane": "sdk",
+      "col": 4,
+      "type": "backend",
+      "label": "Hold the access token",
+      "sublabel": "session service · inject bearer"
+    },
+    {
+      "id": "call",
+      "lane": "api",
+      "col": 4,
+      "type": "security",
+      "label": "Server authorizes",
+      "sublabel": "the API is the authority"
+    },
+    {
+      "id": "refresh",
+      "lane": "sdk",
+      "col": 5,
+      "type": "backend",
+      "label": "Single-flight refresh",
+      "sublabel": "401 → one new token",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 149, "end_line": 153}]
+    },
+    {
+      "id": "map",
+      "lane": "vm",
+      "col": 5,
+      "type": "backend",
+      "label": "Map to UiStatus",
+      "sublabel": "Ready · Forbidden · Error",
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 67}]
+    },
+    {
+      "id": "render",
+      "lane": "ui",
+      "col": 5,
+      "type": "frontend",
+      "label": "Render the state",
+      "sublabel": "one match, no booleans"
+    }
+  ],
+  "edges": [
+    {"id": "a1", "from": "mount", "to": "pkce"},
+    {"id": "a2", "from": "pkce", "to": "authorize", "label": "authorize"},
+    {"id": "a3", "from": "authorize", "to": "exchange", "label": "code"},
+    {"id": "a4", "from": "exchange", "to": "store", "label": "refresh token"},
+    {"id": "a5", "from": "store", "to": "attach", "label": "access token"},
+    {"id": "a6", "from": "attach", "to": "call", "label": "GET + bearer", "variant": "emphasis"},
+    {"id": "a7", "from": "call", "to": "map", "label": "200 · 401 · 403"},
+    {"id": "a8", "from": "map", "to": "render", "label": "state"},
+    {"id": "a9", "from": "call", "to": "refresh", "label": "401"},
+    {"id": "a10", "from": "refresh", "to": "attach", "label": "retry once"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "No auth here — the credential boundary",
+      "items": [
+        "this repository has no executable authentication; the auth role maps to the credential and trust boundary the contract teaches: OAuth PKCE, the keyring and the server's authority",
+        "the refresh token lives in the OS keyring through SecretStorePort, the access token lives in memory and is wiped on sign-out; no secret is written to a file or a log (rule secrets-outside-keychain)",
+        "the authorization code and PKCE verifier live in memory only, cleared the moment the exchange finishes, and are never logged"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The server decides",
+      "items": [
+        "a permission check shapes the UI for UX; the backend authorizes every request regardless of what the client renders — server-side authorization bypass is in the threat model",
+        "the SDK middleware injects the bearer header; it is never logged and never lands in a bug-report bundle",
+        "if the keyring is locked, the app reports a clear, non-fatal diagnostic and asks the user to unlock it — it never falls back to a plaintext file"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "401 is not 403",
+      "items": [
+        "on 401 the SDK coordinates one refresh across all in-flight requests — N concurrent refreshes are a thundering herd against the identity provider — and replays the original request once",
+        "403 means the session is valid and the permission is missing: a Forbidden UiStatus, never a retry",
+        "the ViewModel maps each result to its own UiStatus arm; the eight states are mandatory, and a ViewModel that cannot express Forbidden is a lint finding (ui-status-complete)"
+      ]
+    }
+  ]
+}

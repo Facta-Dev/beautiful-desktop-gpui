@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "beautiful-desktop-gpui - Auth and trust sequence (OIDC + keyring)",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    },
+    "views": [
+      {
+        "id": "signin",
+        "label": "Sign-in",
+        "focus": ["user", "view", "vm", "session", "idp", "keyring"],
+        "note": "The ViewModel dispatches login; only the session service touches the IdP and the keyring."
+      },
+      {
+        "id": "refresh",
+        "label": "Refresh",
+        "focus": ["session", "keyring", "idp", "vm", "view"],
+        "note": "One 401 triggers one coordinated refresh, then one replay - never N concurrent refreshes."
+      }
+    ],
+    "output": "auth-sequence.sequence.html"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "desktop window" },
+    { "id": "view", "type": "frontend", "label": "View", "sublabel": "gpui_app - renders UiStatus", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 82, "end_line": 84 }] },
+    { "id": "vm", "type": "backend", "label": "ViewModel", "sublabel": "status union - commands", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 59, "end_line": 72 }] },
+    { "id": "session", "type": "backend", "label": "Session service", "sublabel": "auth_oidc - bearer in memory", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 149, "end_line": 153 }, { "path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 99, "end_line": 99 }] },
+    { "id": "keyring", "type": "security", "label": "OS keyring", "sublabel": "SecretStorePort", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 95, "end_line": 103 }] },
+    { "id": "idp", "type": "external", "label": "Identity provider", "sublabel": "OIDC - PKCE", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-testing-and-contracts.md", "line": 30, "end_line": 30 }] }
+  ],
+  "segments": [
+    { "from": 160, "to": 330, "label": "Sign-in - PKCE and keyring" },
+    { "from": 336, "to": 520, "label": "Single-flight 401 refresh" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "user", "to": "view", "y": 170, "label": "opens the app - signs in" },
+    { "id": "m2", "from": "view", "to": "vm", "y": 206, "label": "signIn() - state = Loading" },
+    { "id": "m3", "from": "vm", "to": "session", "y": 242, "label": "login(pkce)", "variant": "emphasis" },
+    { "id": "m4", "from": "session", "to": "idp", "y": 278, "label": "PKCE authorize - code + verifier" },
+    { "id": "m5", "from": "idp", "to": "session", "y": 314, "label": "authorization code + id token", "variant": "return" },
+    { "id": "m6", "from": "session", "to": "keyring", "y": 350, "label": "store refresh token", "variant": "security" },
+    { "id": "m7", "from": "keyring", "to": "session", "y": 386, "label": "ok", "variant": "return" },
+    { "id": "m8", "from": "session", "to": "idp", "y": 422, "label": "401 - refresh grant (one attempt)", "variant": "emphasis" },
+    { "id": "m9", "from": "idp", "to": "session", "y": 458, "label": "new access token", "variant": "return" },
+    { "id": "m10", "from": "session", "to": "vm", "y": 494, "label": "replay once - state = Ready | Forbidden" },
+    { "id": "m11", "from": "vm", "to": "view", "y": 530, "label": "renders one state" },
+    { "id": "m12", "from": "view", "to": "user", "y": 566, "label": "signed-in window", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "view", "from": 164, "to": 566, "type": "frontend" },
+    { "participant": "vm", "from": 200, "to": 536, "type": "backend" },
+    { "participant": "session", "from": 236, "to": 500, "type": "backend" },
+    { "participant": "idp", "from": 272, "to": 322, "type": "external" },
+    { "participant": "idp", "from": 416, "to": 466, "type": "external" },
+    { "participant": "keyring", "from": 344, "to": 396, "type": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The auth role, adapted",
+      "items": [
+        "there is no bespoke auth server in this repo: it is a skills pack that teaches the GPUI OIDC/PKCE contract, so auth maps to the real credential and trust boundary the pack enforces",
+        "only the session service touches the identity provider and the keyring - a view or ViewModel that reads a token directly is the lint finding secrets-outside-keychain",
+        "the access token lives in memory and is wiped on sign-out, revocation or idle lock; the refresh token lives only in the OS keyring"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One refresh, not N",
+      "items": [
+        "on 401 the SDK coordinates one refresh across all in-flight requests, replays the original request once, and transitions to unauthenticated on failure - N concurrent refreshes are a thundering herd",
+        "the bearer header is injected by the SDK middleware, never logged and never bundled in a bug-report",
+        "a locked or missing keyring is a clear non-fatal doctor diagnostic, not a silent fallback to a plaintext file"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The trust boundary beyond the token",
+      "items": [
+        "the signed-update manifest is the second trust boundary: an Ed25519 signature, a SHA-256 digest and a monotonic version must pass before an artifact is applied",
+        "a deep link is accepted only through a strict scheme allowlist and parser validation, never on any scheme",
+        "client-side permission checks are UX hints only; authorization, tenant and RBAC are enforced on the backend"
+      ]
+    }
+  ]
+}

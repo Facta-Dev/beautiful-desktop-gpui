@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "beautiful-desktop-gpui - Runtime lifecycle (UiStatus)",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    },
+    "output": "runtime-lifecycle.lifecycle.html"
+  },
+  "mainPath": ["boot", "loading", "decide", "ready"],
+  "states": [
+    { "id": "boot", "type": "start", "label": "App starts", "sublabel": "Application::new().run", "step": "01", "tag": "entry", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 115, "end_line": 115 }] },
+    { "id": "loading", "type": "active", "label": "Loading", "sublabel": "command dispatched", "step": "02", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "decide", "type": "decision", "label": "Response", "sublabel": "200 - 401 - 403 - 5xx", "step": "03", "tag": "gate", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 161, "end_line": 162 }] },
+    { "id": "ready", "type": "success", "label": "Ready", "sublabel": "rows rendered", "step": "04", "tag": "done", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "empty", "type": "neutral", "label": "Empty", "sublabel": "no rows", "tag": "state", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "forbidden", "type": "waiting", "label": "Forbidden", "sublabel": "required_permission", "tag": "pause", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "offline", "type": "waiting", "label": "Offline", "sublabel": "no network - outbox pending", "tag": "pause", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "error", "type": "failure", "label": "Error", "sublabel": "code - message - correlation_id", "tag": "terminal", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] },
+    { "id": "policy", "type": "neutral", "label": "PolicyBlocked", "sublabel": "IT disabled the feature", "tag": "state", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 62, "end_line": 72 }] }
+  ],
+  "transitions": [
+    { "id": "t1", "from": "boot", "to": "loading" },
+    { "id": "t2", "from": "loading", "to": "decide" },
+    { "id": "t3", "from": "decide", "to": "ready", "label": "200 + rows" },
+    { "id": "t4", "from": "decide", "to": "empty", "label": "200 + none" },
+    { "id": "t5", "from": "decide", "to": "forbidden", "label": "403" },
+    { "id": "t7", "from": "decide", "to": "policy", "label": "policy lock" },
+    { "id": "t8", "from": "decide", "to": "error", "label": "5xx" },
+    { "id": "t9", "from": "loading", "to": "offline", "label": "no network" },
+    { "id": "t10", "from": "offline", "to": "loading", "label": "reconnect - replay" },
+    { "id": "t11", "from": "error", "to": "loading", "label": "retry" },
+    { "id": "t12", "from": "forbidden", "to": "loading", "label": "retry" },
+    { "id": "t13", "from": "ready", "to": "loading", "label": "refresh()" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The state is a closed set",
+      "items": [
+        "one enum with eight mandatory arms: Loading, Ready, Empty, Forbidden, NotFound, Offline, Error, PolicyBlocked - a ViewModel that cannot express all eight is the ui-status-complete finding",
+        "every state has a screen: Forbidden is a permission message, PolicyBlocked is an IT-disabled message, and Error - including NotFound - shows a copyable correlation id",
+        "the view renders exactly one state and never computes a permission, backoff or outbox decision"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The headless core makes it testable",
+      "items": [
+        "a ViewModel transition - Loading to Ready, or Ready to Forbidden - is asserted with Application::headless() and TestAppContext, no window and no compositor",
+        "the business core runs headless, so most tests never open a GPU window; the window is tested last on a real OS",
+        "the lifecycle itself is the contract the lints pin: ui-status-complete fires when the enum is missing an arm"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failures that recover",
+      "items": [
+        "a retryable error returns to Loading with bounded backoff and jitter; Forbidden retries only after the permission is actually granted",
+        "Offline is a real state - the outbox holds the pending change until the network returns, then replays it idempotently",
+        "a policy lock or a forbidden result never retries in a loop: each maps to a terminal, honest state the user can act on"
+      ]
+    }
+  ]
+}

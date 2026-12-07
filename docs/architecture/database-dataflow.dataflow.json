@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "beautiful-desktop-gpui - Dataflow: local persistence and trust",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    },
+    "output": "database-dataflow.dataflow.html"
+  },
+  "stages": [
+    { "label": "Foreground UI" },
+    { "label": "Application and services" },
+    { "label": "Local persistence" },
+    { "label": "External authority" }
+  ],
+  "nodes": [
+    { "id": "view", "type": "frontend", "label": "View", "sublabel": "renders UiStatus", "stage": 0, "row": 0, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 82, "end_line": 84 }] },
+    { "id": "vm", "type": "backend", "label": "ViewModel", "sublabel": "status union - commands", "stage": 1, "row": 0, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 59, "end_line": 72 }] },
+    { "id": "sdk", "type": "backend", "label": "SDK", "sublabel": "typed client - middleware", "stage": 1, "row": 1, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 137, "end_line": 162 }] },
+    { "id": "session", "type": "backend", "label": "Session service", "sublabel": "bearer token in memory", "stage": 1, "row": 2, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 99, "end_line": 99 }] },
+    { "id": "sqlite", "type": "database", "label": "SQLite store", "sublabel": "sqlite_store - outbox rows", "stage": 2, "row": 0, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 116, "end_line": 117 }, { "path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 72, "end_line": 72 }] },
+    { "id": "keyring", "type": "security", "label": "OS keyring", "sublabel": "SecretStorePort - refresh token", "stage": 2, "row": 1, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 95, "end_line": 103 }] },
+    { "id": "policy", "type": "security", "label": "Policy store", "sublabel": "managed policy - locks keys", "stage": 2, "row": 2, "sources": [{ "path": "skills/gpui-best-practices/references/gpui-packaging-and-updates.md", "line": 51, "end_line": 59 }] },
+    { "id": "api", "type": "external", "label": "Backend API", "sublabel": "authoritative state", "stage": 3, "row": 0 }
+  ],
+  "flows": [
+    { "id": "df1", "from": "vm", "to": "sdk", "label": "command / query", "labelAt": [252, 214] },
+    { "id": "df2", "from": "session", "to": "sdk", "label": "inject bearer token", "variant": "security" },
+    { "id": "df3", "from": "sdk", "to": "api", "label": "HTTP + Idempotency-Key", "variant": "emphasis" },
+    { "id": "df4", "from": "api", "to": "sdk", "label": "DTO | AppError" },
+    { "id": "df5", "from": "sdk", "to": "vm", "label": "state", "labelAt": [372, 214] },
+    { "id": "df6", "from": "vm", "to": "view", "label": "UiStatus" },
+    { "id": "df7", "from": "session", "to": "keyring", "label": "store refresh token", "variant": "security" },
+    { "id": "df8", "from": "keyring", "to": "session", "label": "refresh token on 401", "variant": "dashed" },
+    { "id": "df9", "from": "sdk", "to": "sqlite", "label": "outbox write", "variant": "dashed" },
+    { "id": "df10", "from": "sqlite", "to": "sdk", "label": "outbox rows (replay)", "variant": "dashed" },
+    { "id": "df11", "from": "policy", "to": "vm", "label": "effective config - locked keys", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The only client-side persistence",
+      "items": [
+        "the OS keyring holds the refresh token, never a config file or a log; the access token is in-memory session state and is wiped on sign-out",
+        "SQLite holds the outbox rows and cache - the durable local state the app owns, written through the sqlite_store service on the background thread",
+        "the policy store is read-only config the enterprise locks: managed policy, CLI or env override, user config, then built-in safe defaults"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Where the data actually lives",
+      "items": [
+        "the Backend API is the system of record; it validates, authorizes and returns DTOs, and the SDK normalizes HTTP into a typed union",
+        "client-side permission checks are UX hints only - auth, tenant and RBAC are enforced on the backend",
+        "every mutating request carries an Idempotency-Key, so an outbox replay or retry never double-applies a side effect"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The data that must not leak",
+      "items": [
+        "no token is written to a file or logged through a tracing field - that is the secrets-outside-keychain finding",
+        "paths from a user, deep link or server string are canonicalized and checked for root containment before any file I/O",
+        "telemetry is opt-in and never carries raw prompts, document bodies, tokens or sensitive paths"
+      ]
+    }
+  ]
+}

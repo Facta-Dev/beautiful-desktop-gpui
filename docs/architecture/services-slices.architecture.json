@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "beautiful-desktop-gpui — Layers & Walls",
+    "quality_profile": "showcase",
+    "output": "services-slices.architecture.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    }
+  },
+  "components": [
+    {
+      "id": "gpui-app",
+      "type": "frontend",
+      "label": "gpui_app",
+      "sublabel": "windows · actions · viewmodels",
+      "pos": [300, 100],
+      "size": [180, 60],
+      "sources": [{"path": "README.md", "line": 142, "end_line": 157}]
+    },
+    {
+      "id": "ui-kit",
+      "type": "frontend",
+      "label": "ui_kit",
+      "sublabel": "tokens · theme · virtual_list · a11y",
+      "pos": [300, 260],
+      "size": [200, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 132, "end_line": 135}]
+    },
+    {
+      "id": "core-application",
+      "type": "backend",
+      "label": "core_application",
+      "sublabel": "use cases · ports · policy resolver",
+      "pos": [580, 100],
+      "size": [190, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 33, "end_line": 42}]
+    },
+    {
+      "id": "core-domain",
+      "type": "backend",
+      "label": "core_domain",
+      "sublabel": "entities · rules · pure types",
+      "pos": [580, 260],
+      "size": [180, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 9, "end_line": 28}]
+    },
+    {
+      "id": "services",
+      "type": "backend",
+      "label": "services",
+      "sublabel": "SDK · realtime · SQLite · auth · updater",
+      "pos": [880, 100],
+      "size": [190, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 106, "end_line": 130}]
+    },
+    {
+      "id": "platform",
+      "type": "backend",
+      "label": "platform",
+      "sublabel": "the only OS branch",
+      "pos": [880, 260],
+      "size": [170, 60],
+      "sources": [{"path": "skills/gpui-best-practices/references/gpui-platform-and-security.md", "line": 7, "end_line": 13}]
+    },
+    {
+      "id": "lint-walls",
+      "type": "security",
+      "label": "layer-boundary",
+      "sublabel": "engine.py · the import walls",
+      "pos": [580, 440],
+      "size": [190, 60],
+      "sources": [{"path": "lints/README.md", "line": 15, "end_line": 30}]
+    },
+    {
+      "id": "tests",
+      "type": "backend",
+      "label": "fixtures/ · tests/",
+      "sublabel": "one violation · one clean control",
+      "pos": [880, 440],
+      "size": [190, 60],
+      "sources": [{"path": "lints/README.md", "line": 7, "end_line": 13}]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "UI & composition",
+      "wraps": ["gpui-app", "ui-kit"]
+    },
+    {
+      "kind": "region",
+      "label": "Application & domain",
+      "wraps": ["core-application", "core-domain"]
+    },
+    {
+      "kind": "region",
+      "label": "Outbound & platform",
+      "wraps": ["services", "platform"]
+    },
+    {
+      "kind": "region",
+      "label": "Enforcement — the walls and their proof",
+      "wraps": ["lint-walls", "tests"]
+    }
+  ],
+  "connections": [
+    {"id": "s1", "from": "gpui-app", "to": "core-application", "label": "commands", "variant": "emphasis", "fromSide": "right", "toSide": "left"},
+    {"id": "s2", "from": "core-application", "to": "core-domain", "label": "depends on rules", "fromSide": "bottom", "toSide": "top"},
+    {"id": "s3", "from": "services", "to": "core-application", "label": "implements ports", "fromSide": "left", "toSide": "right"},
+    {"id": "s4", "from": "gpui-app", "to": "ui-kit", "label": "re-export", "fromSide": "bottom", "toSide": "top"},
+    {"id": "s5", "from": "services", "to": "platform", "label": "adapter traits", "fromSide": "bottom", "toSide": "top"},
+    {"id": "s6", "from": "lint-walls", "to": "core-domain", "label": "guards imports", "variant": "security", "fromSide": "top", "toSide": "bottom"},
+    {"id": "s7", "from": "tests", "to": "lint-walls", "label": "proves rules fire", "fromSide": "left", "toSide": "right"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Dependencies point inward",
+      "items": [
+        "core_domain is pure Rust: entities, value objects and business invariants with zero gpui, zero reqwest, zero rusqlite and zero OS imports — the domain knows nothing about the framework",
+        "core_application owns the use cases and port traits; services and platform implement those ports, so the application depends on abstractions, never on a concrete HTTP or keyring client",
+        "gpui_app and ui_kit render state and dispatch typed actions; a view never computes a permission, a backoff or an outbox enqueue"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The platform boundary",
+      "items": [
+        "platform is the only crate where the OS branches: macos, linux and windows live behind traits (PlatformPaths, PlatformShell, PlatformNotifications, PlatformTray)",
+        "rule platform-adapter-leak fires on cfg(target_os) or std::os::* anywhere outside a platform adapter; rule unsafe-gpu-resource-leak confines unsafe to platform/ with a SAFETY invariant",
+        "a gpui version bump touches ui_kit and gpui_app only; the domain and application crates do not move"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The walls, and their proof",
+      "items": [
+        "layer-boundary fires on a domain crate importing gpui/reqwest/tokio/rusqlite/keyring, and on a view crate importing rusqlite/sqlx/reqwest — the same rule, two halves",
+        "lints/fixtures/<rule>/{failing,passing} is the violation harness: one deliberate violation per rule plus one clean control; scripts/check-lints.sh fails if a rule stays quiet or fires on the clean file",
+        "the fix for a wall violation is to re-cut the layer, never to weaken, rename or delete the rule"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What ships here",
+      "items": [
+        "this repository ships the contract, not an application: the layer layout above is the layout the skills teach and the lint engine guards",
+        "the lint pack is a stdlib-only copy-in unit, not a dependency; idiomatic Rust is beautiful-rust's job (clippy.toml) and is deliberately not duplicated",
+        "when the skill and the lints disagree, the lints win and the skill text is the bug"
+      ]
+    }
+  ]
+}

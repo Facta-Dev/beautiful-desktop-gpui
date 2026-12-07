@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "beautiful-desktop-gpui - Async delivery sequence (outbox sync)",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-desktop-gpui.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "369088d425e42b144ad7c07f27527fb09e0a311e"
+    },
+    "views": [
+      {
+        "id": "offload",
+        "label": "Offload",
+        "focus": ["view", "vm", "task", "sync", "store"],
+        "note": "Work leaves the foreground through cx.background_spawn holding a WeakEntity, never a strong Entity."
+      },
+      {
+        "id": "replay",
+        "label": "Replay",
+        "focus": ["sync", "store", "api", "task", "vm", "view"],
+        "note": "The outbox delivers with an Idempotency-Key and reports back through the WeakEntity upgrade."
+      }
+    ],
+    "output": "outbox-sequence.sequence.html"
+  },
+  "participants": [
+    { "id": "view", "type": "frontend", "label": "View", "sublabel": "Render - actions", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 82, "end_line": 84 }] },
+    { "id": "vm", "type": "backend", "label": "ViewModel", "sublabel": "status union - commands", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 59, "end_line": 72 }] },
+    { "id": "task", "type": "backend", "label": "Background task", "sublabel": "WeakEntity - tokio", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 21, "end_line": 25 }, { "path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 78, "end_line": 78 }] },
+    { "id": "sync", "type": "backend", "label": "Outbox sync", "sublabel": "use case - replay", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 17, "end_line": 17 }, { "path": "skills/gpui-best-practices/references/gpui-testing-and-contracts.md", "line": 30, "end_line": 30 }] },
+    { "id": "store", "type": "database", "label": "SQLite store", "sublabel": "sqlite_store - durable rows", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-architecture-and-layers.md", "line": 116, "end_line": 117 }, { "path": "skills/gpui-best-practices/references/gpui-execution-model.md", "line": 72, "end_line": 72 }] },
+    { "id": "api", "type": "external", "label": "Backend API", "sublabel": "authority - replay target", "sources": [{ "path": "skills/gpui-best-practices/references/gpui-testing-and-contracts.md", "line": 28, "end_line": 28 }] }
+  ],
+  "segments": [
+    { "from": 160, "to": 330, "label": "Offload and enqueue" },
+    { "from": 336, "to": 500, "label": "Replay and report back" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "view", "to": "vm", "y": 170, "label": "submit() - state = Loading" },
+    { "id": "m2", "from": "vm", "to": "task", "y": 206, "label": "cx.background_spawn(async) - hold WeakEntity", "variant": "emphasis" },
+    { "id": "m3", "from": "task", "to": "sync", "y": 242, "label": "sync.enqueue(change)" },
+    { "id": "m4", "from": "sync", "to": "store", "y": 278, "label": "INSERT outbox row + business row (one tx)" },
+    { "id": "m5", "from": "store", "to": "sync", "y": 314, "label": "committed", "variant": "return" },
+    { "id": "m6", "from": "sync", "to": "api", "y": 350, "label": "deliver - Idempotency-Key", "variant": "emphasis" },
+    { "id": "m7", "from": "api", "to": "sync", "y": 386, "label": "200 | 5xx", "variant": "return" },
+    { "id": "m8", "from": "sync", "to": "store", "y": 422, "label": "mark sent | retry with backoff" },
+    { "id": "m9", "from": "task", "to": "vm", "y": 458, "label": "weak.upgrade() - cx.update - typed result", "variant": "dashed" },
+    { "id": "m10", "from": "vm", "to": "view", "y": 494, "label": "state = Ready | Offline | Error" }
+  ],
+  "activations": [
+    { "participant": "view", "from": 164, "to": 500, "type": "frontend" },
+    { "participant": "vm", "from": 164, "to": 500, "type": "backend" },
+    { "participant": "task", "from": 200, "to": 466, "type": "backend" },
+    { "participant": "sync", "from": 236, "to": 430, "type": "backend" },
+    { "participant": "store", "from": 272, "to": 430, "type": "database" },
+    { "participant": "api", "from": 344, "to": 396, "type": "external" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The outbox role, adapted",
+      "items": [
+        "there is no transaction log in this repo - it is a skills pack, so the outbox maps to the real asynchronous path the pack enforces: cx.background_spawn with a WeakEntity, an outbox use case, and an offline-to-online sync",
+        "the outbox is the durable client-side state that survives a restart and replays against the backend, labelled here as a synchronization path rather than a spool",
+        "a background task holds a WeakEntity, never a strong Entity - a strong hold resurrects a closed window from an in-flight request"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One transaction, one idempotent delivery",
+      "items": [
+        "the outbox row and the business row are written in one transaction, so a crash never leaves a change that was applied but not recorded for delivery",
+        "every mutating request carries an Idempotency-Key, so a retry or an outbox replay never double-applies a side effect",
+        "the foreground never blocks: SQLite queries and outbox sync run under cx.background_spawn on the tokio runtime"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failure is a state, not a crash",
+      "items": [
+        "a 5xx marks the row for retry with bounded backoff and jitter; the task is cancelled by a CancellationToken on close, route change or sign-out",
+        "the report-back path upgrades the WeakEntity, then applies a typed result through cx.update - the ViewModel maps it to exactly one UiStatus arm",
+        "offline is a real state: the outbox holds the pending change until the network returns, then replays it"
+      ]
+    }
+  ]
+}

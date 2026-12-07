@@ -266,9 +266,8 @@ rule without a source and a failing example is a preference, not a rule. See
 
 ## Siblings
 
-Beautiful Desktop GPUI is part of the Beautiful series for the facta
-playbooks:
-[beautiful-j2ee](https://github.com/Facta-Dev/beautiful-j2ee),
+Beautiful Desktop GPUI is part of the Beautiful series for the facta playbooks, the
+18 implementations of [ai-coding-playbook](https://github.com/Facta-Dev/ai-coding-playbook):
 [beautiful-android](https://github.com/Facta-Dev/beautiful-android),
 [beautiful-cli](https://github.com/Facta-Dev/beautiful-cli),
 [beautiful-cli-rust](https://github.com/Facta-Dev/beautiful-cli-rust),
@@ -278,6 +277,7 @@ playbooks:
 [beautiful-extension](https://github.com/Facta-Dev/beautiful-extension),
 [beautiful-go](https://github.com/Facta-Dev/beautiful-go),
 [beautiful-ios](https://github.com/Facta-Dev/beautiful-ios),
+[beautiful-j2ee](https://github.com/Facta-Dev/beautiful-j2ee),
 [beautiful-mcp](https://github.com/Facta-Dev/beautiful-mcp),
 [beautiful-nodejs](https://github.com/Facta-Dev/beautiful-nodejs),
 [beautiful-python](https://github.com/Facta-Dev/beautiful-python),
@@ -285,6 +285,9 @@ playbooks:
 [beautiful-react](https://github.com/Facta-Dev/beautiful-react),
 [beautiful-react-native](https://github.com/Facta-Dev/beautiful-react-native),
 [beautiful-rust](https://github.com/Facta-Dev/beautiful-rust).
+
+The playbook is the normative 1 in the 1:n series; this repository is one of the
+18 implementations, and every sibling ships the same three-skill shape.
 
 ## Architecture diagrams
 

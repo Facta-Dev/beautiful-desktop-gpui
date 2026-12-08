@@ -85,13 +85,20 @@ def doc_files(root: Path) -> List[Path]:
     return sorted(found)
 
 
-def find_blocks(root: Path, path: Path) -> List[Block]:
-    """Return the fenced blocks in one markdown file, all languages."""
+def find_blocks(
+    root: Path, path: Path, problems: Optional[List[Problem]] = None
+) -> List[Block]:
+    """Return the fenced blocks in one markdown file, all languages.
+
+    When `problems` is given, an unterminated fence (a file that ends while a
+    fence is still open) is reported there instead of being silently dropped.
+    """
     blocks: List[Block] = []
     lines = path.read_text(encoding="utf-8").split("\n")
     fence: Optional[str] = None
     lang = ""
     start = 0
+    open_line = 0
     body: List[str] = []
     for number, text in enumerate(lines, 1):
         match = FENCE_RE.match(text)
@@ -100,6 +107,7 @@ def find_blocks(root: Path, path: Path) -> List[Block]:
                 fence = match.group(2)
                 lang = match.group(3).split(",")[0]
                 start = number + 1
+                open_line = number
                 body = []
             continue
         if match and match.group(2).startswith(fence[0]) and len(match.group(2)) >= len(fence) and not match.group(3):
@@ -115,6 +123,15 @@ def find_blocks(root: Path, path: Path) -> List[Block]:
             fence = None
             continue
         body.append(text)
+    if fence is not None and problems is not None:
+        problems.append(
+            Problem(
+                rel(root, path),
+                open_line,
+                "error",
+                "unterminated fenced code block (missing closing fence)",
+            )
+        )
     return blocks
 
 
@@ -240,7 +257,7 @@ def check_repo(root: Path) -> Tuple[List[Problem], int, int]:
     harness, problems = load_harness(root)
     blocks: List[Block] = []
     for path in doc_files(root):
-        blocks.extend(find_blocks(root, path))
+        blocks.extend(find_blocks(root, path, problems))
     problems.extend(apply_harness(root, blocks, harness))
     to_check = [b for b in blocks if b.skip is None and b.lang in RUST_LANGS]
     skipped = len(blocks) - len(to_check)

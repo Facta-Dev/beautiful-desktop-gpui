@@ -28,7 +28,6 @@ import fcntl
 import json
 import os
 import sys
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -82,15 +81,19 @@ for path in files:
     except Exception:
         continue
     for turn in turns:
+        if not isinstance(turn, dict):
+            continue
         model = turn.get("model") or "?"
         tokens = turn.get("tokens") or {}
+        if not isinstance(tokens, dict):
+            tokens = {}
         entry = models.setdefault(model, empty())
         entry["turns"] += 1
-        entry["input_tokens"] += tokens.get("input", 0)
-        entry["output_tokens"] += tokens.get("output", 0)
-        entry["cache_read_tokens"] += tokens.get("cache_read", 0)
+        entry["input_tokens"] += tokens.get("input", 0) or 0
+        entry["output_tokens"] += tokens.get("output", 0) or 0
+        entry["cache_read_tokens"] += tokens.get("cache_read", 0) or 0
         entry["cache_write_tokens"] += (
-            tokens.get("cache_write_5m", 0) + tokens.get("cache_write_1h", 0)
+            (tokens.get("cache_write_5m", 0) or 0) + (tokens.get("cache_write_1h", 0) or 0)
         )
         entry["total_tokens"] = (
             entry["input_tokens"] + entry["output_tokens"]
@@ -102,7 +105,7 @@ for path in files:
         except Exception:
             cost = None
         if cost is not None:
-            entry["cost_usd"] += cost
+            entry["cost_usd"] += float(cost)
 
 if not models:
     sys.exit(0)
@@ -112,14 +115,9 @@ for entry in models.values():
 
 out = root / ".claude" / "costs.json"
 out.parent.mkdir(parents=True, exist_ok=True)
-
-# Serialize the read-modify-write with an advisory lock: the Stop hook can run
-# concurrently for multiple sessions against one repo, and without it two
-# processes can both read the same state and the last write silently drops the
-# other's update. The temp file is also made unique so concurrent writers never
-# collide on a shared temp name.
-with out.with_name(".costs.json.lock").open("a") as lock:
-    fcntl.flock(lock, fcntl.LOCK_EX)
+lock_path = out.with_name(".costs.json.lock")
+with open(lock_path, "a") as lockf:
+    fcntl.flock(lockf, fcntl.LOCK_EX)
     try:
         state = {}
         if out.is_file():
@@ -155,20 +153,10 @@ with out.with_name(".costs.json.lock").open("a") as lock:
             "total_cost_usd": round(sum(e["cost_usd"] for e in aggregate.values()), 6),
             "sessions": sessions,
         }
-        fd, tmp_name = tempfile.mkstemp(
-            dir=str(out.parent), prefix=".costs.json.", suffix=".tmp"
-        )
-        try:
-            with os.fdopen(fd, "w") as fh:
-                fh.write(json.dumps(state, indent=2, sort_keys=True) + "\n")
-            os.replace(tmp_name, out)
-        except Exception:
-            try:
-                os.unlink(tmp_name)
-            except OSError:
-                pass
-            raise
+        tmp = out.with_name(".costs.json.%d.tmp" % os.getpid())
+        tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
+        os.replace(tmp, out)
     finally:
-        fcntl.flock(lock, fcntl.LOCK_UN)
+        fcntl.flock(lockf, fcntl.LOCK_UN)
 PY
 exit 0

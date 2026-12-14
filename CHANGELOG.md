@@ -6,6 +6,18 @@ All notable changes to this project are listed here. Versions follow
 
 ## 2026-12-14
 
+### Added
+
+- Added [`design-critique-reviewer`](.claude/agents/client/design-critique-reviewer.md)
+  to `.claude/agents/client/`: a Facta-Dev customization of the ei2
+  `specialist-design` methodology (MIT) that critiques GPUI surfaces against
+  `PLAYBOOK_DESKTOP_GPUI.md` §3, §4.1, §5.3 and §6 — token and theme
+  discipline, the shared `ui_kit` widget vocabulary, the eight-state
+  `UiStatus` machine, AccessKit keyboard-first accessibility, reduced motion
+  and virtualized lists — classified `Present / Fabricated / Absent` and
+  reported as severity-ranked, line-anchored findings; provenance recorded in
+  [CREDITS.md](CREDITS.md).
+
 ### Changed
 
 - Recorded the twenty-one-companion registry sweep: the cross-repo

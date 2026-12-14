@@ -29,7 +29,7 @@ and any other agent that reads the Agent Skills format.
 
 ### Changelog
 
-Every change to this repository is recorded in [CHANGELOG.md](CHANGELOG.md) — Keep a Changelog format, dated entries, newest first (see CLAUDE.md for the convention). Latest, in one line: the registry sweep to the twenty-one-companion series (devops-cli, devops-extension and devops-mobile joined the roster) plus the canonical hook-script sync with the cost-sync sidecars ignored.
+Every change to this repository is recorded in [CHANGELOG.md](CHANGELOG.md) — Keep a Changelog format, dated entries, newest first (see CLAUDE.md for the convention). Latest, in one line: the registry sweep to the twenty-one-companion series (devops-cli, devops-extension and devops-mobile joined the roster), the canonical hook-script sync with the cost-sync sidecars ignored, and a `design-critique-reviewer` agent joined the client layer — a Facta-Dev customization of the ei2 `specialist-design` methodology that critiques GPUI surfaces against the handbook's token, `ui_kit`, `UiStatus` and accessibility contract.
 
 ## The playbooks
 
@@ -75,7 +75,14 @@ Beautiful Desktop GPUI is the contract that catches those before review.
 This repo carries the `desktop-gpui` kit plane from
 [`ai-coding-playbook`](https://github.com/Facta-Dev/ai-coding-playbook):
 `.claude/agents`, `.claude/skills`, `.claude/commands`, and the
-`model-routing:ollama` block in `CLAUDE.md`.
+`model-routing:ollama` block in `CLAUDE.md`. A new
+`design-critique-reviewer` agent joined the client layer — a Facta-Dev
+customization of the ei2 `specialist-design` methodology that critiques GPUI
+surfaces against the handbook's token, `ui_kit`, `UiStatus` and accessibility
+contract.
+
+Some agents in this pack are Facta-Dev customizations of ei2 methodology
+agents (https://facta.dev/products/ei2), used under their MIT license.
 
 ## Toolchain
 

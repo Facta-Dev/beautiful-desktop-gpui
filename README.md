@@ -40,7 +40,7 @@ The shared contracts (`PLAYBOOK_URLS.md`, `PLAYBOOK_TESTS.md`,
 `PLAYBOOK_SECURITY.md`, `PLAYBOOK_AUDIT.md`, `PLAYBOOK_CLAUDE_CODE.md`) apply
 across the series.
 
-This repository is one of the eighteen implementations of the single playbook
+This repository is one of the twenty-one implementations of the single playbook
 set (the **1:n** series: `ai-coding-playbook` is the 1, the Beautiful
 repositories are the n). It implements `PLAYBOOK_DESKTOP_GPUI.md`; the
 playbook governs this repository, and implementation gaps are reported
@@ -294,12 +294,15 @@ rule without a source and a failing example is a preference, not a rule. See
 ## Siblings
 
 Beautiful Desktop GPUI is part of the Beautiful series for the facta playbooks, the
-18 implementations of [ai-coding-playbook](https://github.com/Facta-Dev/ai-coding-playbook):
+21 implementations of [ai-coding-playbook](https://github.com/Facta-Dev/ai-coding-playbook):
 [beautiful-android](https://github.com/Facta-Dev/beautiful-android),
 [beautiful-cli](https://github.com/Facta-Dev/beautiful-cli),
 [beautiful-cli-rust](https://github.com/Facta-Dev/beautiful-cli-rust),
 [beautiful-devops](https://github.com/Facta-Dev/beautiful-devops),
+[beautiful-devops-cli](https://github.com/Facta-Dev/beautiful-devops-cli),
+[beautiful-devops-extension](https://github.com/Facta-Dev/beautiful-devops-extension),
 [beautiful-devops-frontend](https://github.com/Facta-Dev/beautiful-devops-frontend),
+[beautiful-devops-mobile](https://github.com/Facta-Dev/beautiful-devops-mobile),
 [beautiful-electron](https://github.com/Facta-Dev/beautiful-electron),
 [beautiful-extension](https://github.com/Facta-Dev/beautiful-extension),
 [beautiful-go](https://github.com/Facta-Dev/beautiful-go),
@@ -314,7 +317,7 @@ Beautiful Desktop GPUI is part of the Beautiful series for the facta playbooks, 
 [beautiful-rust](https://github.com/Facta-Dev/beautiful-rust).
 
 The playbook is the normative 1 in the 1:n series; this repository is one of the
-18 implementations, and every sibling ships the same three-skill shape.
+21 implementations, and every sibling ships the same three-skill shape.
 
 ## Architecture diagrams
 

@@ -32,9 +32,9 @@ replaced, not patched.
 
 ## Cross-repo relationship (1:n)
 
-The playbook set is one contract with eighteen implementations. The **1** is
+The playbook set is one contract with twenty-one implementations. The **1** is
 [`ai-coding-playbook`](https://github.com/Facta-Dev/ai-coding-playbook); the
-**n** are the eighteen Beautiful repositories. This repository is one of the n
+**n** are the twenty-one Beautiful repositories. This repository is one of the n
 and implements [`PLAYBOOK_DESKTOP_GPUI.md`](https://github.com/Facta-Dev/ai-coding-playbook/blob/main/PLAYBOOK_DESKTOP_GPUI.md).
 
 - **n → 1**: this repo implements the contract; it never redefines it. The

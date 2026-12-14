@@ -4,6 +4,26 @@ All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/), and the version lives in
 `.claude-plugin/plugin.json`.
 
+## 2026-12-14
+
+### Changed
+
+- Recorded the twenty-one-companion registry sweep: the cross-repo
+  relationship rule (`.claude/rules/playbooks.md`) and the README (the 1:n
+  relationship and the `## Siblings` roster) now read twenty-one
+  implementations of the single playbook set, with
+  [`beautiful-devops-cli`](https://github.com/Facta-Dev/beautiful-devops-cli),
+  [`beautiful-devops-extension`](https://github.com/Facta-Dev/beautiful-devops-extension)
+  and [`beautiful-devops-mobile`](https://github.com/Facta-Dev/beautiful-devops-mobile)
+  joining the series.
+- Synced the hook scripts in `scripts/hooks/` with the canonical playbook
+  copies: `cost-sync.sh` serializes its read-merge-write so parallel sessions
+  cannot lose token totals, `knowledge-sync.sh` uses a portable `mkdir` lock,
+  and the copies are byte-identical to `ai-coding-playbook`; the cost-sync
+  sidecar files beside `.claude/costs.json` are ignored in `.gitignore` so
+  they never show as untracked.
+- Established the changelog convention: every change to this repository ships a dated entry here in the same change; README.md carries the synthesis and link.
+
 ## [Unreleased]
 
 - Added an Open Code Review (`ocr`) pre-pass to the `review` skill: `ocr delegate preview|rule` selects the reviewable files and seeds the rule set, and a native `ocr review --model <tier>` pass can fold its line-level findings into the verdict.

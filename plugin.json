@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "beautiful-desktop-gpui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Write, review, port, and enforce production desktop applications in Rust with GPUI: three skills distilled from the facta GPUI desktop handbook, plus a stdlib-Python lint pack for the foreground-threading contract, entity discipline, OS keychain secrets, deep links and signed updates.",
   "author": {
     "name": "Facta-Dev",
